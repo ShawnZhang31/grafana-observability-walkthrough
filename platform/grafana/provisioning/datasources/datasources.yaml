@@ -1,0 +1,49 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: opensearch-traces
+
+  - name: OpenSearch 日志
+    uid: opensearch-logs
+    type: grafana-opensearch-datasource
+    access: proxy
+    url: http://opensearch:9200
+    editable: true
+    jsonData:
+      # Data Prepper 维护的读写别名会覆盖所有已 rollover 的日志索引。
+      database: logs-otel-v1
+      flavor: opensearch
+      version: 3.6.0
+      timeField: time
+      logMessageField: body
+      logLevelField: severityText
+      pplEnabled: true
+      maxConcurrentShardRequests: 5
+      timeInterval: 5s
+
+  - name: OpenSearch 链路
+    uid: opensearch-traces
+    type: grafana-opensearch-datasource
+    access: proxy
+    url: http://opensearch:9200
+    editable: true
+    jsonData:
+      # 使用读写别名，避免数据源固定在首次创建的 000001 索引。
+      database: otel-v1-apm-span
+      flavor: opensearch
+      version: 3.6.0
+      timeField: startTime
+      pplEnabled: true
+      maxConcurrentShardRequests: 5
+      timeInterval: 5s

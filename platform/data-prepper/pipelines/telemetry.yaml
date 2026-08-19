@@ -1,0 +1,83 @@
+version: "2"
+
+otlp-pipeline:
+  workers: 2
+  delay: 10
+  source:
+    otlp:
+      port: 21893
+      ssl: false
+  route:
+    - logs: 'getEventType() == "LOG"'
+    - traces: 'getEventType() == "TRACE"'
+  sink:
+    - pipeline:
+        name: otel-logs-pipeline
+        routes: [logs]
+    - pipeline:
+        name: otel-traces-pipeline
+        routes: [traces]
+
+otel-logs-pipeline:
+  workers: 2
+  delay: 10
+  source:
+    pipeline:
+      name: otlp-pipeline
+  buffer:
+    bounded_blocking:
+      buffer_size: 4096
+      batch_size: 128
+  sink:
+    - opensearch:
+        hosts: ["http://opensearch:9200"]
+        insecure: true
+        index_type: log-analytics-plain
+        dlq_file: /tmp/logs-dlq.json
+
+otel-traces-pipeline:
+  workers: 2
+  delay: 10
+  source:
+    pipeline:
+      name: otlp-pipeline
+  sink:
+    - pipeline:
+        name: traces-raw-pipeline
+    - pipeline:
+        name: service-map-pipeline
+
+traces-raw-pipeline:
+  workers: 2
+  delay: 10
+  source:
+    pipeline:
+      name: otel-traces-pipeline
+  processor:
+    - otel_traces:
+  sink:
+    - opensearch:
+        hosts: ["http://opensearch:9200"]
+        insecure: true
+        index_type: trace-analytics-plain-raw
+        dlq_file: /tmp/traces-dlq.json
+
+service-map-pipeline:
+  workers: 2
+  delay: 100
+  source:
+    pipeline:
+      name: otel-traces-pipeline
+  processor:
+    - otel_apm_service_map:
+        group_by_attributes:
+          - telemetry.sdk.language
+  route:
+    - service_map: 'getEventType() == "SERVICE_MAP"'
+  sink:
+    - opensearch:
+        hosts: ["http://opensearch:9200"]
+        insecure: true
+        index_type: otel-v2-apm-service-map
+        routes: [service_map]
+        dlq_file: /tmp/service-map-dlq.json

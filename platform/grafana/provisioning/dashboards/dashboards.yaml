@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: 可观测中文课堂
+    orgId: 1
+    folder: 可观测中文课堂
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

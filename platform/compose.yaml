@@ -1,0 +1,216 @@
+name: observability-training
+
+services:
+  frontend:
+    build:
+      context: ./demo-app
+    command: ["uvicorn", "frontend:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      SERVICE_NAME: 订单前台
+      SERVICE_PORT: "8000"
+      INVENTORY_URL: http://inventory:8001
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=培训环境,service.namespace=可观测课堂
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "8080:8000"
+    depends_on:
+      otel-collector:
+        condition: service_started
+      inventory:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  inventory:
+    build:
+      context: ./demo-app
+    command: ["uvicorn", "inventory:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      SERVICE_NAME: 库存服务
+      SERVICE_PORT: "8001"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=培训环境,service.namespace=可观测课堂
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "8081:8001"
+    depends_on:
+      otel-collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  traffic-generator:
+    image: grafana/k6:2.0.0
+    command: ["run", "/scripts/traffic.js"]
+    environment:
+      TARGET_URL: http://frontend:8000
+    volumes:
+      - ./traffic/traffic.js:/scripts/traffic.js:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  health-exporter:
+    build:
+      context: ../extensions/prometheus-health-exporter
+    environment:
+      PROBE_TARGETS: 订单前台=http://frontend:8000/health,库存服务=http://inventory:8001/health,Prometheus=http://prometheus:9090/-/ready,OpenSearch=http://opensearch:9200/_cluster/health
+      EXPORTER_PORT: "9108"
+    ports:
+      - "9108:9108"
+    depends_on:
+      frontend:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  otel-collector:
+    image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.157.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "13133:13133"
+      - "8888:8888"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      data-prepper:
+        condition: service_started
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.13.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=24h
+      - --web.enable-lifecycle
+      - --web.enable-otlp-receiver
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    healthcheck:
+      test: ["CMD", "/bin/promtool", "check", "healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: light
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-opensearch-datasource@2.34.0
+      GF_PLUGINS_PREINSTALL_AUTO_UPDATE: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  opensearch:
+    image: opensearchproject/opensearch:3.6.0
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms768m -Xmx768m
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  opensearch-bootstrap:
+    image: opensearchproject/opensearch:3.6.0
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        if curl -fsS http://opensearch:9200/_plugins/_ism/policies/training-bootstrap-policy >/dev/null; then
+          exit 0
+        fi
+        curl -fsS -X PUT http://opensearch:9200/_plugins/_ism/policies/training-bootstrap-policy \
+          -H 'Content-Type: application/json' \
+          -d '{"policy":{"description":"初始化课堂 ISM 元数据，避免首次并发建策略冲突。","default_state":"keep","states":[{"name":"keep","actions":[],"transitions":[]}]}}'
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    restart: "no"
+
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:3.6.0
+    environment:
+      OPENSEARCH_HOSTS: '["http://opensearch:9200"]'
+      DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+    ports:
+      - "5601:5601"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  data-prepper:
+    image: opensearchproject/data-prepper:2.16.0
+    environment:
+      JVM_OPTS: -Xms384m -Xmx384m
+    volumes:
+      - ./data-prepper/pipelines:/usr/share/data-prepper/pipelines:ro
+      - ./data-prepper/config/data-prepper-config.yaml:/usr/share/data-prepper/config/data-prepper-config.yaml:ro
+    ports:
+      - "21893:21893"
+      - "4900:4900"
+    depends_on:
+      opensearch-bootstrap:
+        condition: service_completed_successfully
+      prometheus:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
+  opensearch-data:

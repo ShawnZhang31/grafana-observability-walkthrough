@@ -1,0 +1,11 @@
+ssl: false
+serverPort: 4900
+metricRegistries: [Prometheus]
+metricTags:
+  environment: 培训环境
+
+circuit_breakers:
+  heap:
+    usage: 320mb
+    reset: 2s
+    check_interval: 500ms
