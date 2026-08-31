@@ -1,0 +1,69 @@
+{
+  "uid": "training-governance",
+  "title": "运维工作台：治理页",
+  "tags": ["课堂", "治理"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "text", "title": "治理观察点", "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "# 治理观察点\n\n- 时间序列数：Prometheus 高基数标签的后果（`demo_http_requests_total_hd` 出现即 high-cardinality 场景）。\n- Stream 数：Loki 索引标签必须稳定、低基数；trace_id 等只能留在 Structured Metadata。\n- 保留期：Loki/Tempo 均为 24 小时，防止持续流量无限占磁盘。"
+      }
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Prometheus 活动时间序列数", "gridPos": { "h": 7, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "prometheus_tsdb_head_series", "legendFormat": "head series" },
+        { "refId": "B", "expr": "sum by (__name__) (count({__name__=~\"demo_.*\"}))", "legendFormat": "demo 指标序列（近似）" }
+      ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "新序列创建速率（高基数预警）", "gridPos": { "h": 7, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "cps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(prometheus_tsdb_head_series_created_total[2m]))", "legendFormat": "新序列/s" }
+      ]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Loki 活跃 Stream 数", "gridPos": { "h": 7, "w": 12, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "loki_ingester_memory_streams", "legendFormat": "活跃 Stream" }
+      ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Loki 日志摄入速率（按租户/服务）", "gridPos": { "h": 7, "w": 12, "x": 12, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(loki_distributor_bytes_received_total[2m]))", "legendFormat": "字节/s" }
+      ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "日志量（LogQL 聚合，按服务）", "gridPos": { "h": 7, "w": 12, "x": 0, "y": 17 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "unit": "cps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum by (service_name) (count_over_time({service_name=~\"订单前台|库存服务\"}[1m]))", "legendFormat": "{{service_name}}" }
+      ]
+    },
+    {
+      "id": 7, "type": "stat", "title": "存储占用（24 小时保留）", "gridPos": { "h": 5, "w": 12, "x": 12, "y": 17 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "decbytes" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "prometheus_tsdb_storage_blocks_bytes", "legendFormat": "Prometheus TSDB 块大小" }
+      ]
+    }
+  ]
+}

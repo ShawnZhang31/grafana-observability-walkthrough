@@ -1,0 +1,78 @@
+# LGTM 三数据源 + 跨信号关联（课程规划 4.3 节契约）
+# uid 固定：教程中的查询、跳转与 Exemplar 映射都依赖这些 UID。
+apiVersion: 1
+
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1
+  - name: Loki
+    orgId: 1
+  - name: Tempo
+    orgId: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: 5s
+      # 指标 → Trace：Histogram 样本携带 trace_id Exemplar
+      exemplars:
+        - name: trace_id
+          label: trace_id
+          datasourceUid: tempo
+          url: ""
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: true
+    jsonData:
+      maxLines: 1000
+      # 日志 → Trace：Structured Metadata 中的 trace_id（Label 类型 Derived Field）
+      derivedFields:
+        - name: trace_id
+          matcherType: label
+          matcherRegex: trace_id
+          url: "${__value.raw}"
+          datasourceUid: tempo
+          urlDisplayLabel: "Trace: ${__value.raw}"
+
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    editable: true
+    jsonData:
+      # Trace → 日志：service.name 映射 service_name，trace_id 过滤
+      tracesToLogsV2:
+        datasourceUid: loki
+        tags: [{ key: "service.name", value: "service_name" }]
+        spanStartTimeShift: "-5m"
+        spanEndTimeShift: "5m"
+        filterByTraceID: true
+        filterBySpanID: false
+        customQuery: true
+        query: '{service_name="${__tags.service_name}"} | trace_id="${__trace.traceId}"'
+      # Trace → 指标：service.name 映射 Prometheus 标签 service
+      tracesToMetrics:
+        datasourceUid: prometheus
+        tags: [{ key: "service.name", value: "service" }]
+        queries:
+          - name: "请求速率 (RPS)"
+            query: 'sum by (service) (rate(demo_http_requests_total{service="${__tags.service}"}[1m]))'
+          - name: "P95 延迟"
+            query: 'histogram_quantile(0.95, sum by (service, le) (rate(demo_http_request_duration_seconds_bucket{service="${__tags.service}"}[1m])))'
+      serviceMap:
+        datasourceUid: prometheus
+      nodeGraph:
+        enabled: true
+      search:
+        hide: false

@@ -1,0 +1,115 @@
+{
+  "realm": "training",
+  "enabled": true,
+  "displayName": "可观测课堂",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "editUsernameAllowed": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 28800,
+  "groups": [
+    { "name": "platform-admin", "path": "/platform-admin" },
+    { "name": "sre-editor", "path": "/sre-editor" },
+    { "name": "business-viewer", "path": "/business-viewer" },
+    { "name": "scoped-access", "path": "/scoped-access" },
+    { "name": "outsider", "path": "/outsider" }
+  ],
+  "clients": [
+    {
+      "clientId": "grafana",
+      "name": "Grafana 课堂",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "grafana-client-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:3001/login/generic_oauth"],
+      "webOrigins": ["http://localhost:3001"],
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin-01",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "平台管理员",
+      "lastName": "一号",
+      "email": "admin-01@training.local",
+      "groups": ["/platform-admin"],
+      "credentials": [{ "type": "password", "value": "Training123!", "temporary": false }]
+    },
+    {
+      "username": "sre-01",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "SRE",
+      "lastName": "一号",
+      "email": "sre-01@training.local",
+      "groups": ["/sre-editor"],
+      "credentials": [{ "type": "password", "value": "Training123!", "temporary": false }]
+    },
+    {
+      "username": "biz-01",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "业务",
+      "lastName": "一号",
+      "email": "biz-01@training.local",
+      "groups": ["/business-viewer"],
+      "credentials": [{ "type": "password", "value": "Training123!", "temporary": false }]
+    },
+    {
+      "username": "sre-scope-01",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "SRE隔离",
+      "lastName": "一号",
+      "email": "sre-scope-01@training.local",
+      "groups": ["/scoped-access"],
+      "credentials": [{ "type": "password", "value": "Training123!", "temporary": false }]
+    },
+    {
+      "username": "biz-scope-01",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "业务隔离",
+      "lastName": "一号",
+      "email": "biz-scope-01@training.local",
+      "groups": ["/scoped-access"],
+      "credentials": [{ "type": "password", "value": "Training123!", "temporary": false }]
+    },
+    {
+      "username": "stranger-01",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "陌生人",
+      "lastName": "一号",
+      "email": "stranger-01@training.local",
+      "groups": ["/outsider"],
+      "credentials": [{ "type": "password", "value": "Training123!", "temporary": false }]
+    }
+  ]
+}

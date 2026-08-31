@@ -1,0 +1,82 @@
+{
+  "uid": "training-pipeline",
+  "title": "运维工作台：管道健康页",
+  "tags": ["课堂", "管道"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "text", "title": "管道三问", "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "# 管道三问\n\n1. 接收速率还在增长吗（SDK → Alloy）？  2. 发送失败/重试在累积吗（Alloy → Loki/Tempo）？  3. 队列在故障后回落了吗？\n\n> 指标 Pull 路径（业务 /metrics → Prometheus）独立于本页 Push 管道；管道故障不应拖垮指标。"
+      }
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Alloy 接收速率（Span/日志）", "gridPos": { "h": 7, "w": 12, "x": 0, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "cps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(otelcol_receiver_accepted_spans_total[1m]))", "legendFormat": "Span/s" },
+        { "refId": "B", "expr": "sum(rate(otelcol_receiver_accepted_log_records_total[1m]))", "legendFormat": "日志/s" },
+        { "refId": "C", "expr": "sum(rate(otelcol_receiver_refused_spans_total[1m]))", "legendFormat": "拒收 Span/s" }
+      ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Alloy 发送失败与重试", "gridPos": { "h": 7, "w": 12, "x": 12, "y": 3 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "cps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(otelcol_exporter_send_failed_spans_total[1m]))", "legendFormat": "Span 失败/s" },
+        { "refId": "B", "expr": "sum(rate(otelcol_exporter_send_failed_log_records_total[1m]))", "legendFormat": "日志失败/s" },
+        { "refId": "C", "expr": "sum(rate(otelcol_exporter_retry_send_failed_spans_total[1m]))", "legendFormat": "Span 重试/s" }
+      ]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Alloy 队列积压", "gridPos": { "h": 7, "w": 12, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(otelcol_exporter_queue_size)", "legendFormat": "总队列大小" },
+        { "refId": "B", "expr": "sum(otelcol_exporter_queue_capacity)", "legendFormat": "总容量" }
+      ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Loki 摄入量（日志/s）", "gridPos": { "h": 7, "w": 12, "x": 12, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "cps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(loki_distributor_lines_received_total[1m]))", "legendFormat": "行/s" }
+      ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Tempo 接收与生成器", "gridPos": { "h": 7, "w": 12, "x": 0, "y": 17 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "cps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(tempo_distributor_spans_received_total[1m]))", "legendFormat": "Span/s" },
+        { "refId": "B", "expr": "sum(rate(tempo_metrics_generator_spans_received_total[1m]))", "legendFormat": "生成器接收 Span/s" }
+      ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "各组件抓取健康（up）", "gridPos": { "h": 7, "w": 12, "x": 12, "y": 17 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "min": 0, "max": 1, "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "up", "legendFormat": "{{job}}" }
+      ]
+    },
+    {
+      "id": 8, "type": "stat", "title": "Prometheus 指标链路独立验证", "gridPos": { "h": 4, "w": 24, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(demo_http_requests_total{service=\"订单前台\",route=\"/api/checkout\"}[1m]))", "legendFormat": "业务请求速率（Pull 路径，不经 Alloy）" }
+      ]
+    }
+  ]
+}

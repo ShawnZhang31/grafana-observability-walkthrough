@@ -1,0 +1,117 @@
+// 可观测课堂 LGTM 主线：OTLP 日志与 Trace → Alloy → Loki / Tempo
+// 指标不走本管道：业务指标由 Prometheus 直接拉取 /metrics。
+// 采样档位采用整文件切换方案（Alloy 1.19 的 import.file 是命名空间模块导入，
+// 不支持旧式文件拼接）：scripts/scenario 从 profiles/ 复制本文件覆盖
+// config.alloy 后 POST /-/reload。
+// Alloy 自监控指标由 Prometheus 直接抓取 http://alloy:12345/metrics。
+
+logging {
+  level = "info"
+}
+
+otelcol.receiver.otlp "training" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    logs   = [otelcol.processor.batch.logs.input]
+    traces = [otelcol.processor.batch.traces.input]
+  }
+}
+
+otelcol.processor.batch "logs" {
+  timeout = "2s"
+
+  // 日志：直发 Loki 原生 OTLP 入口（课程规划 4.4 节契约，三档 Profile 相同）
+  output {
+    logs = [otelcol.exporter.otlphttp.loki.input]
+  }
+}
+
+// —— Trace 采样档位：tail-errors ——
+// 应用 AlwaysOn/100%，由 Alloy 完整观察后决策——
+// 只保留错误 Trace 与超过 1 秒的慢 Trace，其余丢弃（教学策略，非生产建议）。
+otelcol.processor.batch "traces" {
+  timeout = "2s"
+
+  output {
+    traces = [otelcol.processor.tail_sampling.active.input]
+  }
+}
+
+otelcol.processor.tail_sampling "active" {
+  decision_wait = "5s"
+
+  policy {
+    name = "errors"
+    type = "status_code"
+    status_code {
+      status_codes = ["ERROR"]
+    }
+  }
+
+  policy {
+    name = "slow"
+    type = "latency"
+    latency {
+      threshold_ms = 1000
+    }
+  }
+
+  output {
+    traces = [otelcol.exporter.otlphttp.tempo.input]
+  }
+}
+
+// 日志：OTLP/HTTP 直发 Loki 原生 OTLP 入口（课程规划 4.4 节契约）
+otelcol.exporter.otlphttp "loki" {
+  client {
+    endpoint = "http://loki:3100/otlp"
+  }
+}
+
+// Trace：OTLP/HTTP 直发 Tempo（4318 是 Tempo 的 OTLP HTTP 接收端口；
+// 3200 是查询 API，不接受写入）
+otelcol.exporter.otlphttp "tempo" {
+  client {
+    endpoint = "http://tempo:4318"
+  }
+}
+
+// 教学互斥基线：service graph / span metrics 由 Tempo metrics-generator 生成，
+// 以下两个 connector 声明但不接线，只在 Alloy 侧对比实验时启用，
+// 防止与 Tempo 派生指标重复（课程规划 4.4 节）。
+otelcol.connector.servicegraph "training" {
+  store {
+    max_items = 1000
+    ttl       = "2s"
+  }
+
+  output {
+    metrics = [otelcol.exporter.debug.metrics_drop.input]
+  }
+}
+
+// 声明但不写入存储：output 指向 debug 导出器，派生指标只打印批次统计行；
+// 对比实验时把这里改为 Prometheus remote_write 接线即可。
+otelcol.connector.spanmetrics "training" {
+  histogram {
+    explicit {
+      buckets = ["2ms", "10ms", "50ms", "100ms", "250ms", "500ms", "1s", "2.5s", "5s", "10s"]
+    }
+  }
+
+  output {
+    metrics = [otelcol.exporter.debug.metrics_drop.input]
+  }
+}
+
+// 派生指标丢弃点：debug 导出器只打印批次统计行，不写入任何存储。
+otelcol.exporter.debug "metrics_drop" {
+  verbosity = "basic"
+}

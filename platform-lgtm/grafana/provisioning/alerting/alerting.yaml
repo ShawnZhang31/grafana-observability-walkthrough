@@ -1,0 +1,21 @@
+# 告警通知 Provisioning：默认路由到本地 Webhook Sink（alert-sink:9080）
+# 课堂观察通知与恢复用；SMTP 通道由学员在第 8 课自行配置（Mailpit 1025）。
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: 课堂Webhook
+    receivers:
+      - uid: classroom-webhook
+        type: webhook
+        settings:
+          url: http://alert-sink:9080
+
+policies:
+  - orgId: 1
+    # 注意：route 的 receiver 必须填 contactPoint 的 name，不是 uid
+    receiver: 课堂Webhook
+    group_by: ["grafana_folder", "alertname"]
+    group_wait: 10s
+    group_interval: 30s
+    repeat_interval: 4h

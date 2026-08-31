@@ -1,0 +1,95 @@
+{
+  "uid": "training-troubleshoot",
+  "title": "运维工作台：服务排障页",
+  "tags": ["课堂", "排障"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": { "from": "now-15m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "definition": "label_values(demo_http_requests_total, service)",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": { "text": ["订单前台", "库存服务"], "value": ["订单前台", "库存服务"] }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "请求速率（RPS，按路由）", "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (route) (rate(demo_http_requests_total{service=~\"$service\"}[1m]))",
+          "legendFormat": "{{route}}"
+        }
+      ]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "错误比例（按路由）", "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1, "min": 0, "custom": { "fillOpacity": 12 } }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (route) (rate(demo_http_requests_total{service=~\"$service\",status_code=~\"5..\"}[2m])) / clamp_min(sum by (route) (rate(demo_http_requests_total{service=~\"$service\"}[2m])), 0.001)",
+          "legendFormat": "{{route}}"
+        }
+      ]
+    },
+    {
+      "id": 3, "type": "heatmap", "title": "延迟分布（Heatmap）", "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (le) (rate(demo_http_request_duration_seconds_bucket{service=~\"$service\"}[1m]))",
+          "format": "heatmap",
+          "legendFormat": "{{le}}"
+        }
+      ]
+    },
+    {
+      "id": 4, "type": "table", "title": "最近 5 分钟：慢请求与错误（按路由）", "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (service, route, le) (rate(demo_http_request_duration_seconds_bucket{service=~\"$service\"}[5m])))",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (service, route, status_code) (increase(demo_http_requests_total{service=~\"$service\",status_code=~\"5..\"}[5m]))",
+          "format": "table",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 5, "type": "logs", "title": "所选服务日志（Loki，可点 trace_id 跳 Tempo）", "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "showTime": true, "sortOrder": "Descending", "enableLogDetails": true },
+      "targets": [{ "refId": "A", "expr": "{service_name=~\"$service\"}" }]
+    },
+    {
+      "id": 6, "type": "table", "title": "课堂依赖探测（health-exporter）", "gridPos": { "h": 6, "w": 24, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "training_dependency_up", "format": "table", "instant": true }
+      ]
+    }
+  ]
+}

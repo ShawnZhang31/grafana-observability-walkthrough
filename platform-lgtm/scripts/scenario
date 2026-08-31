@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# 场景控制器：所有章节统一通过本脚本切换演练状态（课程规划 5.3 节契约）
+# 用法：
+#   ./scripts/scenario baseline                       # 恢复基线（每天开场/收尾）
+#   ./scripts/scenario burst                          # 30 RPS 持续 5 分钟
+#   ./scripts/scenario slow-inventory                 # 库存延迟 900—1500 ms
+#   ./scripts/scenario error-inventory                # 库存 25% 失败
+#   ./scripts/scenario dependency-down                # 停止库存服务
+#   ./scripts/scenario no-traffic                     # 暂停 k6
+#   ./scripts/scenario log-storm                      # 每请求额外多条调试日志
+#   ./scripts/scenario high-cardinality               # 高基数错误设计（受控）
+#   ./scripts/scenario trace-sampling head-100|head-10|tail-errors
+#   ./scripts/scenario loki-down                      # 停止 Loki 3 分钟（自动恢复）
+#   ./scripts/scenario tempo-down                     # 停止 Tempo 3 分钟（自动恢复）
+#   ./scripts/scenario role-change                    # Keycloak 组变更（需身份叠加层）
+# 每次切换写入 Grafana Annotation；baseline 恢复所有受控状态。
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+FRONTEND=http://localhost:8080
+INVENTORY=http://localhost:8081
+ALLOY_RELOAD=http://localhost:12345/-/reload
+GRAFANA=http://localhost:3001
+KEYCLOAK=http://localhost:8085
+SCENARIO_ID=$(date +%s)
+OPERATOR=${SUDO_USER:-$USER}
+
+annotate() { # annotate <场景名> <恢复秒数> <描述>
+  local start_ms=$((SCENARIO_ID * 1000))
+  local end_ms=$(((SCENARIO_ID + $2) * 1000))
+  local text="scenario=$1 scenario_id=$SCENARIO_ID operator=$OPERATOR 预期恢复：$3"
+  curl -sf -u admin:admin -H 'Content-Type: application/json' \
+    -d "{\"text\":\"$text\",\"tags\":[\"scenario\"],\"time\":$start_ms,\"timeEnd\":$end_ms}" \
+    "$GRAFANA/api/annotations" >/dev/null 2>&1 \
+    || echo "（提示）Grafana 不可达，跳过 Annotation（不影响场景切换）"
+}
+
+post() { # post <base_url> <path> <json>；应用未启动时重试 10 次×2s，仍失败则告警继续
+  local ok=1
+  for _ in {1..10}; do
+    if curl -sf -X POST -H 'Content-Type: application/json' -d "$3" "$1$2" >/dev/null 2>&1; then
+      ok=0
+      break
+    fi
+    sleep 2
+  done
+  [ "$ok" -eq 0 ] || echo "（警告）$1$2 不可达：应用未启动，内存状态将在启动后回到默认值"
+  return $ok
+}
+
+set_alloy_profile() { # set_alloy_profile <head-100|head-10|tail-errors>
+  cp "alloy/profiles/$1.alloy" alloy/config.alloy
+  if ! curl -sf -X POST "$ALLOY_RELOAD" >/dev/null 2>&1; then
+    echo "（提示）Alloy 不可达，采样配置在其下次启动后生效（config.alloy 已切换）"
+  fi
+}
+
+set_sampling_both() { # set_sampling_both <ratio>
+  post "$FRONTEND" /admin/sampling "{\"ratio\":$1}" >/dev/null
+  post "$INVENTORY" /admin/sampling "{\"ratio\":$1}" >/dev/null
+}
+
+kc_token() {
+  curl -sf -d 'grant_type=password&client_id=admin-cli&username=admin&password=admin' \
+    "$KEYCLOAK/realms/master/protocol/openid-connect/token" \
+    | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])' 2>/dev/null
+}
+
+kc_group_id() { # kc_group_id <token> <组名>
+  curl -sf -H "Authorization: Bearer $1" "$KEYCLOAK/admin/realms/training/groups?search=$2" \
+    | python3 -c "import sys,json;print(next((g['id'] for g in json.load(sys.stdin) if g['name']=='$2'),''))" 2>/dev/null
+}
+
+kc_user_id() { # kc_user_id <token> <用户名>
+  curl -sf -H "Authorization: Bearer $1" "$KEYCLOAK/admin/realms/training/users?username=$2" \
+    | python3 -c "import sys,json;print(json.load(sys.stdin)[0]['id'])" 2>/dev/null
+}
+
+kc_set_group() { # kc_set_group <token> <用户名> <目标组>；把用户唯一归入目标组
+  local token=$1 user=$2 group=$3 uid gid other
+  uid=$(kc_user_id "$token" "$user") || return 1
+  gid=$(kc_group_id "$token" "$group") || return 1
+  [ -n "$uid" ] && [ -n "$gid" ] || return 1
+  curl -sf -X PUT -H "Authorization: Bearer $token" \
+    "$KEYCLOAK/admin/realms/training/users/$uid/groups/$gid" >/dev/null || return 1
+  for other in platform-admin sre-editor business-viewer scoped-access outsider; do
+    [ "$other" = "$group" ] && continue
+    local ogid
+    ogid=$(kc_group_id "$token" "$other")
+    curl -sf -X DELETE -H "Authorization: Bearer $token" \
+      "$KEYCLOAK/admin/realms/training/users/$uid/groups/$ogid" >/dev/null 2>&1 || true
+  done
+}
+
+baseline() {
+  docker compose up -d loki tempo inventory traffic-generator >/dev/null 2>&1
+  post "$FRONTEND" /admin/scenario '{"rps":6,"expire_seconds":0}'
+  post "$INVENTORY" /admin/chaos '{"failure_rate":0.0,"min_delay_ms":20,"max_delay_ms":80}'
+  post "$INVENTORY" /admin/cardinality '{"enabled":false}'
+  post "$FRONTEND" /admin/logstorm '{"enabled":false,"lines":0}'
+  post "$INVENTORY" /admin/logstorm '{"enabled":false,"lines":0}'
+  set_sampling_both 1.0
+  set_alloy_profile head-100
+  # 恢复 Keycloak 组归属（biz-01 回到 business-viewer）
+  local token
+  if token=$(kc_token); then
+    kc_set_group "$token" biz-01 business-viewer || true
+  fi
+  annotate baseline 0 "立即（本轮恢复）"
+  echo "已恢复基线：6 RPS、0% 人工失败、20—80 ms 库存延迟、head-100 采样、库存/Loki/Tempo 已拉起"
+}
+
+usage() {
+  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+  exit 1
+}
+
+case "${1:-}" in
+  baseline) baseline ;;
+  burst)
+    post "$FRONTEND" /admin/scenario '{"rps":30,"expire_seconds":300}'
+    annotate burst 300 "5 分钟后自动回落基线速率"
+    echo "已切换 burst：30 RPS，持续 5 分钟后自动恢复 6 RPS"
+    ;;
+  slow-inventory)
+    post "$INVENTORY" /admin/chaos '{"failure_rate":0.0,"min_delay_ms":900,"max_delay_ms":1500}'
+    annotate slow-inventory 0 "执行 scenario baseline 恢复"
+    echo "已切换 slow-inventory：库存延迟 900—1500 ms（0% 失败）"
+    ;;
+  error-inventory)
+    post "$INVENTORY" /admin/chaos '{"failure_rate":0.25,"min_delay_ms":20,"max_delay_ms":80}'
+    annotate error-inventory 0 "执行 scenario baseline 恢复"
+    echo "已切换 error-inventory：库存 25% 失败"
+    ;;
+  dependency-down)
+    docker compose stop inventory
+    annotate dependency-down 0 "执行 scenario baseline 恢复"
+    echo "已切换 dependency-down：库存服务已停止（前台将返回 503）"
+    ;;
+  no-traffic)
+    post "$FRONTEND" /admin/scenario '{"rps":0,"expire_seconds":0}'
+    annotate no-traffic 0 "执行 scenario baseline 恢复"
+    echo "已切换 no-traffic：k6 暂停，不再产生新请求"
+    ;;
+  log-storm)
+    post "$FRONTEND" /admin/logstorm '{"enabled":true,"lines":5}'
+    post "$INVENTORY" /admin/logstorm '{"enabled":true,"lines":5}'
+    annotate log-storm 0 "执行 scenario baseline 恢复"
+    echo "已切换 log-storm：每个请求额外记录 5 条调试日志（两个服务）"
+    ;;
+  high-cardinality)
+    post "$INVENTORY" /admin/cardinality '{"enabled":true}'
+    annotate high-cardinality 0 "执行 scenario baseline 恢复"
+    echo "已切换 high-cardinality：库存查询开始使用随机 SKU 高基数标签（受控演示）"
+    ;;
+  trace-sampling)
+    case "${2:-}" in
+      head-100)
+        set_sampling_both 1.0
+        set_alloy_profile head-100
+        ;;
+      head-10)
+        set_sampling_both 0.1
+        set_alloy_profile head-10
+        ;;
+      tail-errors)
+        set_sampling_both 1.0
+        set_alloy_profile tail-errors
+        ;;
+      *) echo "用法：$0 trace-sampling head-100|head-10|tail-errors" >&2; exit 1 ;;
+    esac
+    annotate "trace-sampling-$2" 0 "执行 scenario baseline 恢复"
+    echo "已切换 trace-sampling=$2：应用采样率与 Alloy 采样 Profile 已同步切换"
+    ;;
+  loki-down)
+    docker compose stop loki
+    annotate loki-down 180 "3 分钟后自动恢复"
+    echo "已切换 loki-down：Loki 已停止，3 分钟后自动拉起"
+    ( sleep 180; docker compose start loki ) >/dev/null 2>&1 &
+    ;;
+  tempo-down)
+    docker compose stop tempo
+    annotate tempo-down 180 "3 分钟后自动恢复"
+    echo "已切换 tempo-down：Tempo 已停止，3 分钟后自动拉起"
+    ( sleep 180; docker compose start tempo ) >/dev/null 2>&1 &
+    ;;
+  role-change)
+    if token=$(kc_token); then
+      kc_set_group "$token" biz-01 sre-editor
+      annotate role-change 0 "执行 scenario baseline 恢复"
+      echo "已切换 role-change：biz-01 的组由 business-viewer 改为 sre-editor（重新登录后生效）"
+    else
+      echo "（失败）Keycloak 不可达：先启动身份叠加层再切换本场景" >&2
+      echo "docker compose -f compose.yaml -f compose.identity.yaml up -d" >&2
+      exit 1
+    fi
+    ;;
+  *) usage ;;
+esac

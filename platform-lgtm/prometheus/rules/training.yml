@@ -1,0 +1,57 @@
+# 课堂预置 Prometheus 原生规则（由 Prometheus 评估，inactive/pending/firing 状态机）
+# 说明：核心栈未部署 Alertmanager，这些规则只评估不通知；
+# 通知闭环在第 8 课用 Grafana-managed Alerting 完成。
+# 第 3 课学员会自己创建 demo_recording.yaml 与 demo_alerts.yaml，
+# 与本文件通过 rule_files 通配符同时加载。
+groups:
+  - name: 课堂预置录制规则
+    interval: 5s
+    rules:
+      - record: service:http_requests:rate1m
+        expr: sum by (service) (rate(demo_http_requests_total[1m]))
+
+      - record: service:http_errors:ratio5m
+        expr: |
+          sum by (service) (rate(demo_http_requests_total{status_code=~"5.."}[5m]))
+          /
+          clamp_min(sum by (service) (rate(demo_http_requests_total[5m])), 0.001)
+
+      - record: service:http_latency:p95_5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (service, le) (rate(demo_http_request_duration_seconds_bucket[5m]))
+          )
+
+  - name: 课堂预置告警规则
+    interval: 5s
+    rules:
+      - alert: 服务错误率过高
+        expr: service:http_errors:ratio5m > 0.10
+        for: 30s
+        labels:
+          severity: 严重
+          owner: 可观测课堂
+        annotations:
+          summary: "{{ $labels.service }} 的 5xx 错误率超过 10%"
+          description: "当前错误率为 {{ $value | humanizePercentage }}，请关联 Trace 与日志定位。"
+
+      - alert: 服务P95延迟过高
+        expr: service:http_latency:p95_5m > 0.8
+        for: 30s
+        labels:
+          severity: 警告
+          owner: 可观测课堂
+        annotations:
+          summary: "{{ $labels.service }} 的 P95 延迟超过 800ms"
+          description: "当前 P95 为 {{ $value | humanizeDuration }}。"
+
+      - alert: 实时流量中断
+        expr: sum(rate(demo_http_requests_total{service="订单前台",route="/api/checkout"}[1m])) < 0.1
+        for: 1m
+        labels:
+          severity: 严重
+          owner: 可观测课堂
+        annotations:
+          summary: "课堂实时流量已中断"
+          description: "检查 traffic-generator 与订单前台容器。"

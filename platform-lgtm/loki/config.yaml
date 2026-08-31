@@ -1,0 +1,65 @@
+# 可观测课堂 Loki 配置（课程规划 4.4 节契约）
+# - TSDB store、schema v13、24 小时 index period
+# - allow_structured_metadata：trace_id/span_id/order_id 只作结构化元数据，不作索引标签
+# - OTLP 映射：service.name → 索引标签 service_name；实例/Pod 等高动态属性降为结构化元数据
+# - Compactor retention 24 小时 + delete_request_store（防止实时流量无限占磁盘）
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+
+common:
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  instance_addr: 127.0.0.1
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  allow_structured_metadata: true
+  retention_period: 24h
+  volume_enabled: true
+  # OTLP 属性映射（Loki 3.7 schema）：
+  # - ignore_defaults: 必须为 true，否则默认列表（service.namespace、k8s.* 等）会全部变成索引标签
+  # - 只有 service.name 提升为索引标签 service_name；实例/Pod 等高动态属性降为结构化元数据
+  # - trace_id/span_id 由 Loki OTLP 翻译器自动写入结构化元数据，无需在此配置
+  otlp_config:
+    resource_attributes:
+      ignore_defaults: true
+      attributes_config:
+        - action: index_label
+          attributes: [service.name]
+        - action: structured_metadata
+          attributes: [service.instance.id, service.namespace, deployment.environment.name]
+  # 课堂保留期内的活跃 Stream 上限，超出时 Loki 会拒绝写入（高基数治理教学）
+  max_streams_per_user: 100000
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+# 课堂适配：关闭 WAL 磁盘满节流。
+# 默认（disk_full_threshold: 0.90）在数据目录所在文件系统达到 90% 水位时，
+# 以极具误导性的 "Ingester is shutting down" 拒绝全部写入（ErrReadOnly 复用）。
+# 本机宿主盘 /Users 与 Docker VM 盘均长期高水位（98%/95%，与课程数据无关），
+# 且课堂数据 24 小时保留、随时可再生，此保护测的是机器全局磁盘而非课程数据增长，
+# 故关闭（0 = 禁用）。生产环境务必保留默认值。
+ingester:
+  wal:
+    disk_full_threshold: 0

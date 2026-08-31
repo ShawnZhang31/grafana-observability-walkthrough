@@ -1,0 +1,48 @@
+# 可观测课堂 Tempo 配置（课程规划 4.4 节契约）
+# - 单二进制教学部署：所有模块一个进程，本地文件存储 + 命名卷
+# - 24 小时 block retention，防止实时流量无限占磁盘
+# - 唯一派生指标源：metrics-generator（service-graphs + span-metrics）remote write 到 Prometheus
+stream_over_http_enabled: true
+
+server:
+  http_listen_port: 3200
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        # Tempo 3.0 的 OTLP 接收器默认只绑 127.0.0.1，容器间不可达；
+        # 显式绑 0.0.0.0，Alloy 经 4318（HTTP）把 Trace 转发进来。
+        http:
+          endpoint: 0.0.0.0:4318
+        grpc:
+          endpoint: 0.0.0.0:4317
+
+metrics_generator:
+  processor:
+    service_graphs:
+      histogram_buckets: [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+      dimensions: [service.name]
+    span_metrics:
+      histogram_buckets: [0.002, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+      dimensions: [service.name]
+  storage:
+    path: /var/tempo/generator/wal
+    remote_write:
+      - url: http://prometheus:9090/api/v1/write
+        send_exemplars: true
+        headers:
+          X-Scope-OrgID: training
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/traces
+    wal:
+      path: /var/tempo/wal
+
+# Tempo 3.0 起顶层 compactor 块移除，保留期配置在 backend_worker.compaction
+backend_worker:
+  compaction:
+    block_retention: 24h

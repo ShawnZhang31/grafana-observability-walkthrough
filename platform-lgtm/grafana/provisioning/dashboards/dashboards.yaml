@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: 课堂预置工作台
+    orgId: 1
+    folder: 课堂工作台
+    folderUid: training-workbench
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

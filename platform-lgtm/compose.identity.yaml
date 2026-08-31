@@ -1,0 +1,57 @@
+# 身份叠加层：Keycloak OIDC 统一登录（课程规划 5.2 节、教程 10）
+# 用法：docker compose -f compose.yaml -f compose.identity.yaml up -d
+# 警告：课堂弱口令，只能在本机隔离网络学习；不暴露公网。
+# 账号/组唯一权威来源：keycloak/realm-training.json（重启会覆盖手工改动）。
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
+    command:
+      - start-dev
+      - --import-realm
+      - --hostname=http://localhost:8085
+      - --http-port=8085
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak/realm-training.json:/opt/keycloak/data/import/realm-training.json:ro
+    ports:
+      - "8085:8085"
+    healthcheck:
+      # Keycloak 26 镜像没有 curl/wget：用 bash /dev/tcp 做端口就绪探测
+      # （HTTP 监听建立即服务就绪；realm 在启动早期导入，不会晚于监听）。
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8085"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+    mem_limit: 512m
+    restart: unless-stopped
+
+  grafana:
+    # 只覆盖 environment，其余（volumes/ports/depends_on）继承核心 compose.yaml
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:3001
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: Keycloak 统一登录
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: grafana
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: grafana-client-secret
+      GF_AUTH_GENERIC_OAUTH_SCOPES: openid profile email
+      # auth_url 由浏览器跳转，必须用宿主机地址；token/api/jwks 由 Grafana 容器内调用，必须用容器地址
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: http://localhost:8085/realms/training/protocol/openid-connect/auth
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: http://keycloak:8085/realms/training/protocol/openid-connect/token
+      GF_AUTH_GENERIC_OAUTH_API_URL: http://keycloak:8085/realms/training/protocol/openid-connect/userinfo
+      GF_AUTH_GENERIC_OAUTH_JWK_SET_URL: http://keycloak:8085/realms/training/protocol/openid-connect/certs
+      # 严格角色映射：只认受控组，未匹配组（如 outsider）拒绝登录，绝不兜底成 Viewer
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: "contains(groups[*], 'platform-admin') && 'Admin' || contains(groups[*], 'sre-editor') && 'Editor' || contains(groups[*], 'business-viewer') && 'Viewer' || contains(groups[*], 'scoped-access') && 'None'"
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN: "false"
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      GF_AUTH_GENERIC_OAUTH_VALIDATE_ID_TOKEN: "true"
+      GF_AUTH_GENERIC_OAUTH_USE_REFRESH_TOKEN: "false"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "false"
+      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: preferred_username
+      GF_AUTH_GENERIC_OAUTH_EMAIL_ATTRIBUTE_PATH: email
+      GF_AUTH_GENERIC_OAUTH_NAME_ATTRIBUTE_PATH: name
+      GF_AUTH_GENERIC_OAUTH_SIGNOUT_REDIRECT_URL: http://localhost:8085/realms/training/protocol/openid-connect/logout

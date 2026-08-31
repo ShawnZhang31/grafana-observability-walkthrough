@@ -1,0 +1,13 @@
+# 插件开发叠加层（课程规划 5.2 节、教程 09）
+# 用法：docker compose -f compose.yaml -f compose.plugin-dev.yaml up -d grafana
+# 只做两件事：把 extensions/grafana-ops-panel/dist 挂载进课堂 Grafana 插件目录；
+#           只允许指定的课堂插件以未签名方式加载并开启开发模式。
+# 未签名插件开关绝不进入默认 compose.yaml（教程 09 步骤 2 会 grep 验证）。
+
+services:
+  grafana:
+    environment:
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: training-grafana-ops-panel
+      GF_DEFAULT_APP_MODE: development
+    volumes:
+      - ../extensions/grafana-ops-panel/dist:/var/lib/grafana/plugins/training-grafana-ops-panel
