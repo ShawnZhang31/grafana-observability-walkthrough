@@ -2,7 +2,7 @@
 
 > 本课解决的问题：一条 OTel 日志进入 Loki 后变成了什么；怎样用 LogQL 从"最新日志"一路查到"每分钟错误数"和"同一条 Trace"；以及为什么 Trace ID、订单号永远不能变成 Loki 索引标签。
 >
-> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../15-OpenSearch独立选修课程.md)。
+> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../opensearch/README.md)。
 
 ## 一、学习目标
 
@@ -576,7 +576,7 @@ curl -sS http://localhost:8081/admin/chaos
 
 ## 十、延伸阅读与下一课
 
-- 课程规划与 Loki 契约：`docs/14-Grafana可观测全栈培训课程规划.md`（4.3/4.4 节）
+- 课程规划与 Loki 契约：`docs/lgtm/课程规划.md`（4.3/4.4 节）
 - Loki 配置：`platform-lgtm/loki/config.yaml`（实施后）
 - [Loki 原生 OTLP 接口与旧 Loki Exporter 的区别](https://grafana.com/docs/loki/latest/send-data/otel/native_otlp_vs_loki_exporter/)
 - [Loki OTel 日志与属性映射](https://grafana.com/docs/loki/latest/send-data/otel/)

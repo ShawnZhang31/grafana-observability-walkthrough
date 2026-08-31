@@ -2,7 +2,7 @@
 
 > 本课解决的问题：Alloy 这条可观测数据管道由哪些组件组成、如何配置，以及当 Loki/Tempo 后端故障时管道会发生什么——积压、拒收、丢弃、数据缺口，以及为什么 Prometheus 指标不应该一起消失。
 >
-> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch。
+> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch。
 
 ## 一、学习目标
 
@@ -610,7 +610,7 @@ curl -sS http://localhost:8081/admin/chaos
 
 ## 十、延伸阅读与下一课
 
-- 课程规划与实施契约：`docs/14-Grafana可观测全栈培训课程规划.md`（第 5 天、4.4 节、5.3 节场景契约）；本课主线配置：`platform-lgtm/alloy/config.alloy`（实施后）
+- 课程规划与实施契约：`docs/lgtm/课程规划.md`（第 5 天、4.4 节、5.3 节场景契约）；本课主线配置：`platform-lgtm/alloy/config.alloy`（实施后）
 - [Grafana Alloy 如何工作](https://grafana.com/docs/alloy/latest/introduction/how-alloy-works/)
 - [Alloy 组件选择：已有 Prometheus 指标无需改走 otelcol](https://grafana.com/docs/alloy/latest/collect/choose-component/)
 - [Alloy OTLP/HTTP Exporter 的队列与重试](https://grafana.com/docs/alloy/latest/reference/components/otelcol/otelcol.exporter.otlphttp/)

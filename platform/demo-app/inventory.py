@@ -29,7 +29,7 @@ stock_checks = meter.create_counter(
 
 @dataclass
 class ChaosState:
-    failure_rate: float = 0.03
+    failure_rate: float = 0.0
     min_delay_ms: int = 20
     max_delay_ms: int = 80
 

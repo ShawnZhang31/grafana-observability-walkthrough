@@ -4,7 +4,7 @@
 
 ## 1. LGTM 环境管理
 
-以下命令对应 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 的 `platform-lgtm/` 环境。OpenSearch 相关命令见[独立选修课程](../15-OpenSearch独立选修课程.md)，不在这里重复。
+以下命令对应 [课程规划](./课程规划.md) 的 `platform-lgtm/` 环境。OpenSearch 相关命令见[独立选修课程](../opensearch/README.md)，不在这里重复。
 
 启动全部服务：
 
@@ -184,7 +184,7 @@ curl -fsSG \
   'http://localhost:3200/api/search?limit=10'
 ```
 
-查询到数据只能证明写入过数据，不能证明现在仍实时——必须核对最新样本/日志的时间。OpenSearch 的集群健康、索引列表与 `_count` 查询属于[独立选修课程](../15-OpenSearch独立选修课程.md)附录范围，本课程不使用。
+查询到数据只能证明写入过数据，不能证明现在仍实时——必须核对最新样本/日志的时间。OpenSearch 的集群健康、索引列表与 `_count` 查询属于[独立选修课程](../opensearch/README.md)附录范围，本课程不使用。
 
 ## 6. LogQL
 

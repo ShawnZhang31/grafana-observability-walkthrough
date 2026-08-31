@@ -2,7 +2,7 @@
 
 > 本课解决的问题：一次结算请求为什么慢、错在订单前台还是库存服务，以及怎样用同一个 `trace_id` 把 Trace 和日志连起来。
 >
-> 环境状态：本课属于 LGTM 核心课程，依赖 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（OTel SDK → Alloy → Loki/Tempo）。该环境已建成，所有实操步骤均可直接执行；埋点代码在 `platform-lgtm/demo-app/` 可直接阅读。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../15-OpenSearch独立选修课程.md)。
+> 环境状态：本课属于 LGTM 核心课程，依赖 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 环境（OTel SDK → Alloy → Loki/Tempo）。该环境已建成，所有实操步骤均可直接执行；埋点代码在 `platform-lgtm/demo-app/` 可直接阅读。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../opensearch/README.md)。
 
 ## 一、学习目标
 

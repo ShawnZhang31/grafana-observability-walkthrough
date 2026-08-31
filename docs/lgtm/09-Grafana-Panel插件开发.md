@@ -555,7 +555,7 @@ docker compose -f platform-lgtm/compose.yaml up -d --force-recreate grafana
 
 ## 十、延伸阅读与下一课
 
-- 课程规划：`docs/14-Grafana可观测全栈培训课程规划.md`（P4 插件工程契约、5.2 叠加层契约、第 14 节风险说明）
+- 课程规划：`docs/lgtm/课程规划.md`（P4 插件工程契约、5.2 叠加层契约、第 14 节风险说明）
 - [Grafana 三类插件与使用边界](https://grafana.com/developers/plugin-tools/key-concepts/plugin-types-usage)
 - [Grafana Backend 插件系统](https://grafana.com/developers/plugin-tools/key-concepts/backend-plugins)
 - [create-plugin 脚手架](https://grafana.com/developers/plugin-tools/get-started/set-up-development-environment/)

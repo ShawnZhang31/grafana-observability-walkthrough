@@ -1,133 +1,84 @@
 # Grafana 可观测体系全中文实战课程
 
-这是一套可直接用于团队培训的中文课程包。它不使用静态截图或预制数据，而是启动两个有调用关系的业务服务，由 k6 持续产生实时流量。每个请求都会形成指标、日志和 Trace，供学员查询、可视化、告警、故障定位和扩展开发。
+这是一套可直接用于团队培训的中文课程包。它不使用静态截图或预制数据，而是启动有调用关系的业务服务，由 k6 持续产生实时流量。每个请求都会形成指标、日志和 Trace，供学员查询、可视化、告警、故障定位和扩展开发。
 
-课程包由两门**完全独立**的课程组成：
+课程包由两门**完全独立、互不依赖**的课程组成，各自使用一套环境与讲义：
 
-| 课程 | 技术栈 | 环境 | 状态 |
+| 课程 | 技术栈 | 环境 | 讲义 |
 |---|---|---|---|
-| **LGTM 核心课程**（10 天必修 + 2 天插件进阶） | Prometheus 原生指标 + Alloy + Loki + Tempo + Grafana（含插件开发、权限与 Keycloak OIDC） | `platform-lgtm/` | 规划与讲义已完成，环境待实施 |
-| **OpenSearch 独立选修课程**（3 天） | OpenTelemetry + Data Prepper + OpenSearch 日志/Trace 检索 | `platform/` | **今天即可运行** |
+| **LGTM 核心课程**（10 天必修 + 2 天插件进阶） | Prometheus 原生指标 + Alloy + Loki + Tempo + Grafana（含插件开发、权限与 Keycloak OIDC） | `platform-lgtm/` | [docs/lgtm/](docs/lgtm/README.md) |
+| **OpenSearch 选修课程**（3 天） | OpenTelemetry + Collector + Data Prepper + OpenSearch 日志/Trace 检索 | `platform/` | [docs/opensearch/](docs/opensearch/README.md) |
 
-两门课互不包含、互不依赖，课堂机器**不要同时启动**两套环境（内存不足）。选课与对比说明见 [OpenSearch 独立选修课程](docs/15-OpenSearch独立选修课程.md)。
-
-## 最快上手（OpenSearch 选修课程，当前可运行）
-
-前置条件：Docker Desktop，建议分配至少 6 GB 内存、8 GB 可用磁盘。
-
-```bash
-cd platform
-./scripts/start.sh
-```
-
-首次启动会下载数个较大的镜像，耗时取决于网络；建议培训前提前完成。启动后运行：
-
-```bash
-./scripts/check.sh
-```
-
-| 入口 | 地址 | 说明 |
-|---|---|---|
-| Grafana | <http://localhost:3001> | `admin/admin`，已预置中文仪表板 |
-| Prometheus | <http://localhost:9090> | PromQL、Targets、Rules、Alerts |
-| OpenSearch Dashboards | <http://localhost:5601> | 日志、Trace、APM 和服务地图 |
-| OpenSearch API | <http://localhost:9200> | REST API、Query DSL、索引与分片实验 |
-| 订单前台 | <http://localhost:8080/docs> | 业务 API 与实时 `/metrics` |
-| 库存服务 | <http://localhost:8081/docs> | 业务 API 与故障注入接口 |
-
-一键注入故障：
-
-```bash
-./scripts/chaos-on.sh
-# 观察 3-5 分钟后恢复
-./scripts/chaos-off.sh
-```
-
-停止环境（保留数据）：
-
-```bash
-./scripts/stop.sh
-```
+两门课互不包含、互不依赖，课堂机器**不要同时启动**两套环境（内存不足）。选课与对比说明见 [OpenSearch 选修课程](docs/opensearch/README.md)。
 
 ## 课程导航
 
-### LGTM 核心课程（规划完成，环境待实施）
+### LGTM 核心课程
 
-1. [Grafana 可观测全栈培训课程规划](docs/14-Grafana可观测全栈培训课程规划.md) —— 10 天必修 + 2 天插件进阶的总体设计与 `platform-lgtm/` 实施契约
-2. [教程集目录与使用方法](docs/教程/README.md) —— 第 1—12 课自学教程 + 附录速查
+- [课程规划与实施规范](docs/lgtm/课程规划.md) —— 10 天必修 + 2 天插件进阶的总体设计与 `platform-lgtm/` 实施契约
+- [教程集目录与使用方法](docs/lgtm/README.md) —— 第 1—12 课自学教程 + 附录速查
 
-### OpenSearch 独立选修课程（当前可运行）
+### OpenSearch 选修课程
 
-1. [OpenSearch 独立选修课程说明](docs/15-OpenSearch独立选修课程.md) —— 定位、选课建议与文档映射
-2. [课程总览与学习路线](docs/00-课程总览与学习路线.md)
-3. [实验环境与数据流](docs/01-实验环境与数据流.md)
-4. [Prometheus 从入门到生产](docs/02-Prometheus从入门到生产.md)
-5. [Grafana 从可视化到扩展平台](docs/03-Grafana从可视化到扩展平台.md)
-6. [OpenTelemetry 从埋点到 Collector](docs/04-OpenTelemetry从埋点到Collector.md)
-7. [OpenSearch 日志链路与搜索](docs/05-OpenSearch日志链路与搜索.md)
-8. [端到端排障与故障演练](docs/06-端到端排障与故障演练.md)
-9. [四套扩展与插件开发](docs/07-四套扩展与插件开发.md)
-10. [生产架构治理与容量规划](docs/08-生产架构治理与容量规划.md)
-11. [讲师手册](docs/09-讲师手册.md)
-12. [学员考核题](docs/10-学员考核题.md)
-13. [参考答案与评分标准](docs/11-参考答案与评分标准.md)
-14. [两天四场景培训演练方案](docs/12-两天四场景培训演练方案.md)
-15. [学员逐步操作手册（零基础版）](docs/13-学员逐步操作手册.md)
+- [OpenSearch 选修课程](docs/opensearch/README.md) —— 定位、适合谁、课程表与选课建议
+- 第 1—3 课 + 附录，见该课程 README 的课程表
 
-## 两套环境的数据路径
+## 环境启动
 
-OpenSearch 选修课程（当前可运行）：
+两套环境分别启动，**不要同时运行**。
 
-```mermaid
-flowchart LR
-    K["k6 持续实时流量"] --> F["订单前台"]
-    F --> I["库存服务"]
-    F -->|"/metrics 拉取"| P["Prometheus"]
-    I -->|"/metrics 拉取"| P
-    F -->|"OTLP: 指标/日志/Trace"| C["OpenTelemetry Collector"]
-    I -->|"OTLP: 指标/日志/Trace"| C
-    C -->|"OTLP 指标"| P
-    C -->|"OTLP 日志与 Trace"| D["Data Prepper"]
-    D --> O["OpenSearch"]
-    P --> G["Grafana"]
-    O --> G
-    O --> OD["OpenSearch Dashboards"]
+```bash
+# LGTM 核心课程
+cd platform-lgtm && ./scripts/start.sh && ./scripts/verify-live-data.sh
+
+# OpenSearch 选修课程
+cd platform && ./scripts/start.sh && ./scripts/verify-live-data.sh
 ```
 
-LGTM 核心课程（规划图，环境待实施）：
+首次启动会下载数个较大的镜像，建议培训前提前完成。两套环境都有统一的 `scenario` 控制器做故障注入（每次切换在 Grafana 写 Annotation），`stop.sh` 停止环境但**保留数据卷**。
 
-```mermaid
-flowchart LR
-    K["k6 持续实时流量"] --> F["订单前台"]
-    F --> I["库存服务"]
-    F -->|"/metrics 拉取"| P["Prometheus"]
-    I -->|"/metrics 拉取"| P
-    F -->|"OTLP 日志与 Trace"| A["Grafana Alloy"]
-    I -->|"OTLP 日志与 Trace"| A
-    A -->|"OTLP"| L["Loki"]
-    A -->|"OTLP"| T["Tempo"]
-    P --> G["Grafana"]
-    L --> G
-    T --> G
+## 数据路径
+
+LGTM 核心课程：
+
+```text
+指标：应用/Exporter /metrics ──Prometheus 拉取──> Grafana 发 PromQL 查询
+日志：应用 OTel Logs ──OTLP──> Alloy ──> Loki ──> Grafana 查询
+Trace：应用 OTel Traces ──OTLP──> Alloy ──> Tempo ──> Grafana 查询
 ```
 
-LGTM 核心课程的指标链路是 Prometheus 原生拉取，OTel 管道只承载日志与 Trace；完整架构、端口契约与实施边界见[课程规划](docs/14-Grafana可观测全栈培训课程规划.md)。
+OpenSearch 选修课程：
+
+```text
+指标：应用 /metrics ──Prometheus 拉取──> Grafana 发 PromQL 查询
+日志：应用 OTel Logs ──OTLP──> Collector ──OTLP──> Data Prepper ──> OpenSearch ──> Grafana / Dashboards 查询
+Trace：应用 OTel Traces ──OTLP──> Collector ──OTLP──> Data Prepper ──> OpenSearch ──> Trace Analytics / 服务地图
+```
+
+两条主线的关键区别：LGTM 用 Loki/Tempo 的 Stream/Tag 模型，OpenSearch 用倒排索引/映射/分片模型。完整端口契约、架构边界见各自课程规划与 README。
 
 ## 版本基线
 
-OpenSearch 选修课程在 2026-08-06 固定如下学习版本，用于保证实验一致性：Prometheus 3.13.0、Grafana 13.1.1、OpenTelemetry Collector Contrib 0.157.0、OpenSearch/OpenSearch Dashboards 3.6.0、Data Prepper 2.16.0。不建议在开课当天直接改为 `latest`。
+两门课都固定到明确的 patch 版本、**禁止使用 `latest`**，用于保证实验一致性。
 
-LGTM 核心课程的候选版本基线（Grafana 13.2.0、Prometheus 3.13.2 LTS、Loki 3.7.6、Tempo 3.0.2、Alloy 1.19.0）与锁定流程见[课程规划 §4.5](docs/14-Grafana可观测全栈培训课程规划.md)，须在环境实施时最终锁定。
+- **LGTM 核心课程**（2026-08-31 锁定，写入 `platform-lgtm/.env`）：Grafana 13.2.0、Prometheus 3.13.2 LTS、Loki 3.7.6、Tempo 3.0.2、Alloy 1.19.2、k6 2.0.0、Keycloak 26.2.0、Mailpit 1.31.0。锁定流程与 API 差异见[课程规划 §4.5](docs/lgtm/课程规划.md)。
+- **OpenSearch 选修课程**（2026-08-06 固定，写入 `platform/compose.yaml`）：Prometheus 3.13.0、Grafana 13.1.1、OpenTelemetry Collector Contrib 0.157.0、OpenSearch/OpenSearch Dashboards 3.6.0、Data Prepper 2.16.0、k6 2.0.0。
 
-两套学习环境均禁用部分安全能力、使用弱口令，且端口直接暴露在本机。这只适用于本地隔离实验，不得对公网开放，不得直接当作生产配置。
+升级任何组件前必须重跑对应环境的 `verify-live-data.sh`。
+
+## 安全边界
+
+- 两套环境均使用弱口令、禁用部分安全能力（如 OpenSearch Security）并直接暴露端口，**仅限本机隔离学习，不得对公网开放**，不得直接当作生产配置。
+- 不把真实 Token、密码、Cookie 或用户数据写进仓库和截图。
+- 不把 `request_id`、用户 ID 等高基数字段设计成指标标签或滥用索引字段。
+- 未签名 Grafana 插件只在 `platform-lgtm` 的插件开发叠加层（`compose.plugin-dev.yaml`）允许加载，绝不进入默认 `compose.yaml`。
 
 ## 维护原则
 
-OpenSearch 选修课程（`platform/`）：
+- 两套环境互斥运行，不要在同一台课堂机器上同时启动。
+- 每次升级先修改一个组件，运行对应环境的 `verify-live-data.sh` 通过后再升级下一个。
+- 组件有配套关系的（如 OpenSearch 与 OpenSearch Dashboards 的主/次/补丁版本）必须匹配；Collector 的 Contrib 组件升级前阅读 Breaking Changes。
+- 脚本、文档与 Compose 是同一份契约：改了端口、索引名或场景，同步更新讲义与速查。
+- `platform-lgtm/data/` 与未纳入版本库的运行数据不入库；环境命名卷不得删除。
 
-- 每次升级先修改一个组件，运行 `platform/scripts/check.sh` 后再升级下一个。
-- OpenSearch 与 OpenSearch Dashboards 的主、次、补丁版本必须匹配。
-- OpenTelemetry Collector 的 Contrib 组件可以包含 alpha/beta 能力，升级前必须阅读 Breaking Changes。
-- Grafana 插件版本固定，避免开课时同步升级造成数据源不可用。
-
-LGTM 核心课程（`platform-lgtm/`）的验收与升级规范见[课程规划](docs/14-Grafana可观测全栈培训课程规划.md)；实施前不执行任何仅属于该环境的命令。
+详细维护与验收规范见 [LGTM 课程规划](docs/lgtm/课程规划.md) 与 [OpenSearch 选修课程 README](docs/opensearch/README.md)。

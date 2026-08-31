@@ -2,7 +2,7 @@
 
 > 本课解决的问题：一次请求慢或失败时，如何从聚合指标一路追到单条 Trace、关联到同一请求的日志、定位根因，再用 TraceQL 把"链路"当成可查询的数据，批量检索同类问题。
 >
-> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../15-OpenSearch独立选修课程.md)。Tempo 课堂配置契约见 `platform-lgtm/tempo/config.yaml`：单体 `target=all`、24 小时 block retention、启用 metrics-generator；这是教学形态，不是生产模板。
+> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../opensearch/README.md)。Tempo 课堂配置契约见 `platform-lgtm/tempo/config.yaml`：单体 `target=all`、24 小时 block retention、启用 metrics-generator；这是教学形态，不是生产模板。
 
 ## 一、学习目标
 
@@ -588,7 +588,7 @@ curl -sS http://localhost:8081/admin/chaos
 
 ## 十、延伸阅读与下一课
 
-- 课程规划与实施契约：`docs/14-Grafana可观测全栈培训课程规划.md`（4.3/4.4 关联契约、5.3 场景契约）
+- 课程规划与实施契约：`docs/lgtm/课程规划.md`（4.3/4.4 关联契约、5.3 场景契约）
 - Tempo 课堂配置：`platform-lgtm/tempo/config.yaml`（实施后）
 - Alloy 管道配置：`platform-lgtm/alloy/config.alloy`（实施后）
 - [Grafana Tempo 文档](https://grafana.com/docs/tempo/latest/)

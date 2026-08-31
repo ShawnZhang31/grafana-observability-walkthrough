@@ -2,7 +2,7 @@
 
 > 本课解决的问题：谁能登录 Grafana、登录后能做什么、团队之间的资源边界怎么画，以及为什么"把仪表板藏起来"不等于"把数据藏起来"。
 >
-> 环境状态：本课属于 LGTM 核心课程，依赖 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 核心栈加身份叠加层 `platform-lgtm/compose.identity.yaml`（Keycloak OIDC）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节 P3；理论部分现在就可以学。
+> 环境状态：本课属于 LGTM 核心课程，依赖 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 核心栈加身份叠加层 `platform-lgtm/compose.identity.yaml`（Keycloak OIDC）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节 P3；理论部分现在就可以学。
 
 ## 一、学习目标
 
@@ -589,7 +589,7 @@ curl -sS http://localhost:8081/admin/chaos
 
 ## 十、延伸阅读与下一课
 
-- 课程规划第 10 天与第九节"Grafana 权限与身份能力边界"：`docs/14-Grafana可观测全栈培训课程规划.md`
+- 课程规划第 10 天与第九节"Grafana 权限与身份能力边界"：`docs/lgtm/课程规划.md`
 - [Grafana Roles and Permissions](https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/)
 - [Grafana Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/)
 - [Grafana Folder Permissions API](https://grafana.com/docs/grafana/latest/developers/http_api/folder_permissions/)

@@ -12,18 +12,18 @@ Trace：应用 OTel Traces → Alloy → Tempo → Grafana 查询
 
 Grafana 不存储指标、日志或 Trace。OpenTelemetry 主要负责日志和 Trace 的标准化埋点、上下文传播与采集；已有 Prometheus 指标不必强制绕进 OTel 管道。
 
-本教程集只覆盖 **LGTM 核心课程**。OpenSearch/Data Prepper 属于[独立选修课程](../15-OpenSearch独立选修课程.md)，有自己的讲义与环境，不出现在本教程任何章节。
+本教程集只覆盖 **LGTM 核心课程**。OpenSearch/Data Prepper 属于[独立选修课程](../opensearch/README.md)，有自己的讲义与环境，不出现在本教程任何章节。
 
 ## 1. 开始前先看环境状态
 
-本课程依赖 [课程规划与实施规范](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus 原生指标 + Alloy + Loki + Tempo + Grafana 三信号关联 + Keycloak/插件叠加层）。**该环境已实施并通过冒烟验证**（verify-live-data.sh 七项验收 7/7），各课命令可直接执行。
+本课程依赖 [课程规划与实施规范](./课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus 原生指标 + Alloy + Loki + Tempo + Grafana 三信号关联 + Keycloak/插件叠加层）。**该环境已实施并通过冒烟验证**（verify-live-data.sh 七项验收 7/7），各课命令可直接执行。
 
 环境落地情况：
 
 - **核心栈与叠加层已实施**：对应 Compose Service、配置和脚本均已落地并冒烟验证，可直接操作。
 - **插件源码工程课堂现场生成**：教程 09/12 的插件工程由学员现场脚手架生成，仓库已提供空目录占位（`extensions/grafana-ops-panel/`）与开发叠加层。
 
-Alloy、Loki、Tempo、Keycloak 均已落地；插件工程由教程 09/12 课堂现场生成。环境实施边界与验收标准见[课程规划](../14-Grafana可观测全栈培训课程规划.md)。
+Alloy、Loki、Tempo、Keycloak 均已落地；插件工程由教程 09/12 课堂现场生成。环境实施边界与验收标准见[课程规划](./课程规划.md)。
 
 ## 2. 课程顺序
 
@@ -48,7 +48,7 @@ Alloy、Loki、Tempo、Keycloak 均已落地；插件工程由教程 09/12 课�
 
 - [常用命令与查询速查](附录A-常用命令与查询速查.md)
 - [故障排查决策树与术语表](附录B-故障排查决策树与术语表.md)
-- [课程规划与实施规范](../14-Grafana可观测全栈培训课程规划.md)
+- [课程规划与实施规范](./课程规划.md)
 
 ## 3. 建议学习节奏
 

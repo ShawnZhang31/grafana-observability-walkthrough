@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# 场景控制器：OpenSearch 选修课程统一通过本脚本切换演练状态
+# 用法：
+#   ./scripts/scenario baseline                       # 恢复基线（每天开场/收尾）
+#   ./scripts/scenario slow-inventory                 # 库存延迟 900—1500 ms
+#   ./scripts/scenario error-inventory                # 库存 25% 失败
+#   ./scripts/scenario dependency-down                # 停止库存服务
+#   ./scripts/scenario no-traffic                     # 暂停 k6
+#   ./scripts/scenario data-prepper-down              # 停止 Data Prepper 3 分钟（自动恢复）
+# 每次切换写入 Grafana Annotation；baseline 恢复所有受控状态。
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+INVENTORY=http://localhost:8081
+GRAFANA=http://localhost:3001
+SCENARIO_ID=$(date +%s)
+OPERATOR=${SUDO_USER:-$USER}
+
+annotate() { # annotate <场景名> <恢复秒数> <描述>
+  local start_ms=$((SCENARIO_ID * 1000))
+  local end_ms=$(((SCENARIO_ID + $2) * 1000))
+  local text="scenario=$1 scenario_id=$SCENARIO_ID operator=$OPERATOR 预期恢复：$3"
+  curl -sf -u admin:admin -H 'Content-Type: application/json' \
+    -d "{\"text\":\"$text\",\"tags\":[\"scenario\"],\"time\":$start_ms,\"timeEnd\":$end_ms}" \
+    "$GRAFANA/api/annotations" >/dev/null 2>&1 \
+    || echo "（提示）Grafana 不可达，跳过 Annotation（不影响场景切换）"
+}
+
+post_chaos() { # post_chaos <failure_rate> <min_delay_ms> <max_delay_ms>
+  curl -sf -X POST -H 'Content-Type: application/json' \
+    -d "{\"failure_rate\":$1,\"min_delay_ms\":$2,\"max_delay_ms\":$3}" \
+    "$INVENTORY/admin/chaos" >/dev/null 2>&1 \
+    || echo "（警告）库存服务不可达：故障参数将在其启动后回到默认值"
+}
+
+baseline() {
+  docker compose up -d inventory traffic-generator data-prepper >/dev/null 2>&1
+  post_chaos 0.0 20 80
+  annotate baseline 0 "立即（本轮恢复）"
+  echo "已恢复基线：0% 人工失败、20—80 ms 库存延迟、库存/k6/Data Prepper 已拉起"
+}
+
+usage() {
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+  exit 1
+}
+
+case "${1:-}" in
+  baseline) baseline ;;
+  slow-inventory)
+    post_chaos 0.0 900 1500
+    annotate slow-inventory 0 "执行 scenario baseline 恢复"
+    echo "已切换 slow-inventory：库存延迟 900—1500 ms（0% 失败）"
+    ;;
+  error-inventory)
+    post_chaos 0.25 20 80
+    annotate error-inventory 0 "执行 scenario baseline 恢复"
+    echo "已切换 error-inventory：库存 25% 失败"
+    ;;
+  dependency-down)
+    docker compose stop inventory >/dev/null 2>&1
+    annotate dependency-down 0 "执行 scenario baseline 恢复"
+    echo "已切换 dependency-down：库存服务已停止（前台将返回 503）"
+    ;;
+  no-traffic)
+    docker compose stop traffic-generator >/dev/null 2>&1
+    annotate no-traffic 0 "执行 scenario baseline 恢复"
+    echo "已切换 no-traffic：k6 已停止，不再产生新请求"
+    ;;
+  data-prepper-down)
+    docker compose stop data-prepper >/dev/null 2>&1
+    annotate data-prepper-down 180 "3 分钟后自动恢复"
+    echo "已切换 data-prepper-down：Data Prepper 已停止，3 分钟后自动拉起"
+    ( sleep 180; docker compose start data-prepper ) >/dev/null 2>&1 &
+    ;;
+  *) usage ;;
+esac

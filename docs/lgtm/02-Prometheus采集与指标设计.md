@@ -2,7 +2,7 @@
 
 > 本课解决的问题：`/metrics` 里的指标是谁写出来的、Prometheus 怎样把它拉进自己的时间序列数据库，以及怎样设计标签才不会被自己的流量"炸"掉。
 >
-> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分和两处代码阅读现在就可以做。本课不含 OpenSearch——OpenSearch/Data Prepper 属于独立的[选修课程](../15-OpenSearch独立选修课程.md)。
+> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分和两处代码阅读现在就可以做。本课不含 OpenSearch——OpenSearch/Data Prepper 属于独立的[选修课程](../opensearch/README.md)。
 >
 > 本课手工请求的 SKU 统一使用 `TEAM02-` 前缀（例如 `TEAM02-BOOK`），与 k6 持续使用的 `BOOK-001`、`PHONE-002`、`LAPTOP-003`、`CABLE-004` 互不混淆。健康基线的失败率是 **0%**，错误只在场景实验中出现。
 
@@ -573,7 +573,7 @@ curl -sS http://localhost:8081/admin/chaos
 
 ## 十、延伸阅读与下一课链接
 
-- 课程规划与实施契约：`docs/14-Grafana可观测全栈培训课程规划.md`
+- 课程规划与实施契约：`docs/lgtm/课程规划.md`
 - 本课环境配置：`platform-lgtm/prometheus/prometheus.yml`（实施后）
 - 应用指标实现：`platform/demo-app/telemetry.py`（复用现有实现，实施时复制）
 - Health Exporter 源码与说明：`extensions/prometheus-health-exporter/exporter.py`、`extensions/prometheus-health-exporter/README.md`

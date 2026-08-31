@@ -55,7 +55,7 @@ histogram_quantile(
 
 ## 4. 环境状态
 
-本课属于 LGTM 核心课程，依赖 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana + 本地告警接收器）。该环境已建成，所有实操步骤均可直接执行；PromQL 理论、面板设计和告警规则阅读也可以先做。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../15-OpenSearch独立选修课程.md)。
+本课属于 LGTM 核心课程，依赖 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana + 本地告警接收器）。该环境已建成，所有实操步骤均可直接执行；PromQL 理论、面板设计和告警规则阅读也可以先做。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../opensearch/README.md)。
 
 环境已提供：
 

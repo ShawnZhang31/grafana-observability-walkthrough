@@ -2,7 +2,7 @@
 
 > 本课解决的问题：当 Prometheus、Loki、Tempo 之外还有一个"库存健康 API"要接入 Grafana 时，如何开发生产级 Data source 插件；以及如何把 Panel、数据源、页面、事件入口和 Runbook 组装成"业务运维入口"App，并走完测试、签名、发布分类、升级与回滚的完整治理。
 >
-> 环境状态：本课属于两天 12 小时的 Grafana 插件工程深化选修（课程规划第八节，对应第 11 天与第 12 天），依赖 `platform-lgtm/` 环境（已建成）与插件开发叠加层（`compose.plugin-dev.yaml`，已落地）。插件源码工程在本课现场脚手架生成，仓库只提供空目录占位与中文 README。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../15-OpenSearch独立选修课程.md)。
+> 环境状态：本课属于两天 12 小时的 Grafana 插件工程深化选修（课程规划第八节，对应第 11 天与第 12 天），依赖 `platform-lgtm/` 环境（已建成）与插件开发叠加层（`compose.plugin-dev.yaml`，已落地）。插件源码工程在本课现场脚手架生成，仓库只提供空目录占位与中文 README。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../opensearch/README.md)。
 >
 > 本课以第 9 课"Grafana 插件开发入门"为必修前置：第 9 课的 `extensions/grafana-ops-panel` 工程、开发叠加层与测试习惯直接复用。第 9 课教"做一个能跑的插件"，本课教"做一个能进生产流程的插件"。
 
@@ -602,4 +602,4 @@ curl -sS http://localhost:8081/admin/chaos
 - [@grafana/plugin-e2e](https://github.com/grafana/plugin-tools/tree/main/packages/plugin-e2e)
 - [grafana-plugin-sdk-go](https://github.com/grafana/grafana-plugin-sdk-go)
 - [@grafana/scenes](https://github.com/grafana/scenes)
-- 课程规划与实施契约：`docs/14-Grafana可观测全栈培训课程规划.md`
+- 课程规划与实施契约：`docs/lgtm/课程规划.md`

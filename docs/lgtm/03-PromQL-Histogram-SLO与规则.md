@@ -2,7 +2,7 @@
 
 > 本课解决的问题：拿到一个单调递增的 Counter 和一组分桶样本之后，如何写出能回答"每秒多少、错多少、慢多少"的 PromQL；如何把"99.9% 可用性"从一句口号变成可测量的 SLI、错误预算与告警规则；以及为什么"规则进入 firing"不等于"有人收到通知"。
 >
-> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](../14-Grafana可观测全栈培训课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../15-OpenSearch独立选修课程.md)。
+> 环境状态：本课属于 LGTM 核心课程，使用 [课程规划](./课程规划.md) 定义的 `platform-lgtm/` 环境（Prometheus + Alloy + Loki + Tempo + Grafana）。该环境**已建成**，所有实操步骤均可直接执行，实施进度见课程规划第十一节；理论部分现在就可以学。本课不含 OpenSearch——OpenSearch 属于独立的[选修课程](../opensearch/README.md)。
 >
 > 本课数据契约：指标 `demo_http_requests_total`（标签 service/route/method/status_code）与 `demo_http_request_duration_seconds_bucket`（Histogram，Exemplar 携带 trace_id）；服务名 `订单前台`/`库存服务`；健康基线 0% 人工失败，错误统一用 `error-inventory` 场景制造。
 
