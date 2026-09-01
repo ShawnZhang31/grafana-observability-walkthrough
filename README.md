@@ -42,6 +42,7 @@ cd platform && ./scripts/start.sh && ./scripts/verify-live-data.sh
 - 演练环境适配 **macOS 与 Linux**（x86_64 / arm64）。
 - **Windows** 请通过 **WSL2** 运行：容器是 Linux 镜像、脚本是 bash，需要 Docker Desktop 的 WSL2 后端，且发行版内要有 `bash`、`curl`、`python3`。
 - **宿主绑定挂载注意**：把仓库 clone 到 WSL2 发行版自己的文件系统里（例如 `/home/<用户>/...`），**不要**放在 `/mnt/c`（Windows 盘）。`platform-lgtm/data/` 等写密集的宿主盘挂载若落到 Windows 盘，Loki / Prometheus / Tempo 的 TSDB 写入会明显变慢，文件属主也可能不正确。
+- Windows 上的完整分步操作见 [Windows WSL2 部署指南](docs/Windows-WSL2部署指南.md)。
 
 ## 数据路径
 
